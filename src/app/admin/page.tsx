@@ -6,7 +6,7 @@ import { getSessionUser } from "@/lib/auth";
 import {
   getCategoryBreakdown,
   getPublicStats,
-  listReports,
+  listReportsPaginated,
 } from "@/lib/report-queries";
 import { AdminDashboardClient } from "@/components/AdminDashboardClient";
 
@@ -43,8 +43,8 @@ export default async function AdminPage() {
     );
   }
 
-  const [reports, stats, breakdown] = await Promise.all([
-    listReports({ currentUserId: user.id, limit: 100 }),
+  const [{ reports, hasMore }, stats, breakdown] = await Promise.all([
+    listReportsPaginated({ currentUserId: user.id, limit: 12, offset: 0 }),
     getPublicStats(),
     getCategoryBreakdown(),
   ]);
@@ -52,8 +52,15 @@ export default async function AdminPage() {
   return (
     <AdminDashboardClient
       initialReports={reports}
+      initialHasMore={hasMore}
       initialStats={stats}
       initialBreakdown={breakdown}
+      currentUser={{
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      }}
     />
   );
 }

@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { Category, ReportStatus, Urgency } from "@prisma/client";
 import { getSessionUser, requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getPublicStats, listReports } from "@/lib/report-queries";
+import { getPublicStats, listReportsPaginated } from "@/lib/report-queries";
+
+export const dynamic = "force-dynamic";
 
 const VALID_CATEGORIES = new Set<string>(Object.values(Category));
 const VALID_STATUSES = new Set<string>(Object.values(ReportStatus));
@@ -42,6 +44,10 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search") ?? "";
     const sort = searchParams.get("sort") === "most_upvoted" ? "most_upvoted" : "latest";
     const mine = searchParams.get("mine") === "1";
+    const rawLimit = parseInt(searchParams.get("limit") ?? "12", 10);
+    const rawOffset = parseInt(searchParams.get("offset") ?? "0", 10);
+    const limit = Number.isNaN(rawLimit) ? 12 : Math.min(Math.max(rawLimit, 1), 50);
+    const offset = Number.isNaN(rawOffset) ? 0 : Math.max(rawOffset, 0);
 
     if (mine && !sessionUser) {
       return NextResponse.json({ error: "Silakan masuk terlebih dahulu" }, { status: 401 });
@@ -56,19 +62,24 @@ export async function GET(request: NextRequest) {
         ? (rawStatus as ReportStatus)
         : "ALL";
 
-    const [reports, stats] = await Promise.all([
-      listReports({
+    const [{ reports, hasMore }, stats] = await Promise.all([
+      listReportsPaginated({
         category,
         status,
         search,
         sort,
         userIdFilter: mine && sessionUser ? sessionUser.id : undefined,
         currentUserId: sessionUser?.id ?? null,
+        limit,
+        offset,
       }),
       getPublicStats(),
     ]);
 
-    return NextResponse.json({ reports, stats });
+    return NextResponse.json(
+      { reports, hasMore, stats },
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+    );
   } catch (error) {
     console.error("GET /api/reports error:", error);
     return NextResponse.json(

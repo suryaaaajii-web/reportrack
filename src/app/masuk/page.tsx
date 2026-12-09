@@ -25,6 +25,8 @@ function LoginForm() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        cache: "no-store",
         body: JSON.stringify({ email: targetEmail, password: targetPassword }),
       });
       const data = await res.json();

@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Category, ReportStatus } from "@prisma/client";
 import {
   ArrowUpDown,
+  ChevronDown,
   Filter,
   Loader2,
   RotateCcw,
@@ -13,71 +14,126 @@ import type { ReportSummaryDTO } from "@/lib/report-queries";
 import { CATEGORY_OPTIONS, STATUS_LABELS } from "@/lib/constants";
 import { ReportCard } from "./ReportCard";
 
+const FEED_PAGE_SIZE = 12;
+
 export function HomeFeedClient({
   initialReports,
+  initialHasMore = false,
 }: {
   initialReports: ReportSummaryDTO[];
+  initialHasMore?: boolean;
 }) {
   const [reports, setReports] = useState<ReportSummaryDTO[]>(initialReports);
+  const [hasMore, setHasMore] = useState<boolean>(initialHasMore);
   const [category, setCategory] = useState<Category | "ALL">("ALL");
   const [status, setStatus] = useState<ReportStatus | "ALL">("ALL");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sort, setSort] = useState<"latest" | "most_upvoted">("latest");
   const [loading, setLoading] = useState(false);
-
-  const fetchFiltered = async (params: {
-    category: Category | "ALL";
-    status: ReportStatus | "ALL";
-    search: string;
-    sort: "latest" | "most_upvoted";
-  }) => {
-    setLoading(true);
-    try {
-      const qs = new URLSearchParams();
-      if (params.category !== "ALL") qs.set("category", params.category);
-      if (params.status !== "ALL") qs.set("status", params.status);
-      if (params.search.trim()) qs.set("search", params.search.trim());
-      qs.set("sort", params.sort);
-
-      const res = await fetch(`/api/reports?${qs.toString()}`, {
-        cache: "no-store",
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setReports(data.reports ?? []);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [loadingMore, setLoadingMore] = useState(false);
+  const isFirstRender = useRef(true);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchFiltered({ category, status, search, sort });
-    }, 220);
+      setDebouncedSearch(search);
+    }, 280);
     return () => clearTimeout(timer);
-  }, [category, status, search, sort]);
+  }, [search]);
 
-  const handleReset = () => {
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+
+    const controller = new AbortController();
+    const fetchFiltered = async () => {
+      setLoading(true);
+      try {
+        const qs = new URLSearchParams();
+        if (category !== "ALL") qs.set("category", category);
+        if (status !== "ALL") qs.set("status", status);
+        if (debouncedSearch.trim()) qs.set("search", debouncedSearch.trim());
+        qs.set("sort", sort);
+        qs.set("limit", String(FEED_PAGE_SIZE));
+        qs.set("offset", "0");
+
+        const res = await fetch(`/api/reports?${qs.toString()}`, {
+          cache: "no-store",
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setReports(data.reports ?? []);
+          setHasMore(Boolean(data.hasMore));
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name !== "AbortError") {
+          console.error("Failed to filter reports:", err);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchFiltered();
+    return () => controller.abort();
+  }, [category, status, debouncedSearch, sort]);
+
+  const handleLoadMore = useCallback(async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const qs = new URLSearchParams();
+      if (category !== "ALL") qs.set("category", category);
+      if (status !== "ALL") qs.set("status", status);
+      if (debouncedSearch.trim()) qs.set("search", debouncedSearch.trim());
+      qs.set("sort", sort);
+      qs.set("limit", String(FEED_PAGE_SIZE));
+      qs.set("offset", String(reports.length));
+
+      const res = await fetch(`/api/reports?${qs.toString()}`, {
+        cache: "no-store",
+        credentials: "include",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const incoming: ReportSummaryDTO[] = data.reports ?? [];
+        setReports((prev) => {
+          const existingIds = new Set(prev.map((item) => item.id));
+          return [...prev, ...incoming.filter((item) => !existingIds.has(item.id))];
+        });
+        setHasMore(Boolean(data.hasMore));
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [category, debouncedSearch, hasMore, loadingMore, reports.length, sort, status]);
+
+  const handleReset = useCallback(() => {
     setCategory("ALL");
     setStatus("ALL");
     setSearch("");
+    setDebouncedSearch("");
     setSort("latest");
-  };
+  }, []);
 
-  const handleUpvoteChange = (
-    reportId: string,
-    upvoted: boolean,
-    count: number
-  ) => {
-    setReports((prev) =>
-      prev.map((r) =>
-        r.id === reportId
-          ? { ...r, hasUpvoted: upvoted, upvoteCount: count }
-          : r
-      )
-    );
-  };
+  const handleUpvoteChange = useCallback(
+    (reportId: string, upvoted: boolean, count: number) => {
+      setReports((prev) =>
+        prev.map((r) =>
+          r.id === reportId
+            ? { ...r, hasUpvoted: upvoted, upvoteCount: count }
+            : r
+        )
+      );
+    },
+    []
+  );
 
   const statusTabs: Array<{ value: ReportStatus | "ALL"; label: string }> = [
     { value: "ALL", label: "Semua Status" },
@@ -230,15 +286,40 @@ export function HomeFeedClient({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {reports.map((report) => (
-            <ReportCard
-              key={report.id}
-              report={report}
-              onUpvoteChange={handleUpvoteChange}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {reports.map((report) => (
+              <ReportCard
+                key={report.id}
+                report={report}
+                onUpvoteChange={handleUpvoteChange}
+              />
+            ))}
+          </div>
+
+          {hasMore && (
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-[#0F4C5C] shadow-sm hover:border-[#0F4C5C] hover:bg-[#0F4C5C]/5 disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                {loadingMore ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Memuat laporan lainnya...
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-4 w-4" />
+                    Muat Lebih Banyak Laporan
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

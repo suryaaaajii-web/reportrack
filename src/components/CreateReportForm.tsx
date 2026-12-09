@@ -52,7 +52,7 @@ export function CreateReportForm() {
 
     setCompressing(true);
     try {
-      const { dataUrl, sizeKb } = await compressImageToBase64(file, 800, 0.7);
+      const { dataUrl, sizeKb } = await compressImageToBase64(file);
       setPhotoUrl(dataUrl);
       setPhotoInfo({ name: file.name, sizeKb });
       showToast(`Foto berhasil dikompresi (${sizeKb} KB).`, "success");
@@ -79,6 +79,7 @@ export function CreateReportForm() {
       const res = await fetch("/api/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           title,
           category,
@@ -273,7 +274,7 @@ export function CreateReportForm() {
                   key={opt.val}
                   type="button"
                   onClick={() => setUrgency(opt.val)}
-                  className={`rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
+                  className={`rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
                     active
                       ? opt.activeCls
                       : "border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300"
@@ -348,7 +349,7 @@ export function CreateReportForm() {
           Foto Bukti Lapangan <span className="text-rose-600">*</span>
         </label>
         <p className="text-xs text-slate-500 mb-2.5">
-          Foto otomatis dikompresi di perangkat Anda (maks. lebar 800px, JPEG kualitas 0.7) agar cepat diunggah dan hemat kuota.
+          Foto otomatis dikompresi di perangkat Anda (maks. lebar 900px, target di bawah 150 KB) agar cepat diunggah dan hemat kuota.
         </p>
 
         {photoUrl ? (

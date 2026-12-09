@@ -17,7 +17,7 @@ import { CategoryBadge, StatusBadge, UrgencyBadge } from "./StatusBadge";
 import { useAuth } from "./AuthProvider";
 import { useToast } from "./ToastProvider";
 
-export function ReportCard({
+export const ReportCard = React.memo(function ReportCard({
   report,
   onUpvoteChange,
 }: {
@@ -51,6 +51,8 @@ export function ReportCard({
     try {
       const res = await fetch(`/api/reports/${report.id}/upvote`, {
         method: "POST",
+        credentials: "include",
+        cache: "no-store",
       });
       const data = await res.json();
 
@@ -76,7 +78,7 @@ export function ReportCard({
   };
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-200 hover:border-[#0F4C5C]/40 hover:shadow-md">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow duration-150 hover:border-[#0F4C5C]/40 hover:shadow-md">
       {/* Photo header */}
       <Link
         href={`/laporan/${report.id}`}
@@ -85,7 +87,9 @@ export function ReportCard({
         <img
           src={report.photoUrl}
           alt={report.title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          width={640}
+          height={400}
+          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
           loading="lazy"
           decoding="async"
         />
@@ -93,7 +97,7 @@ export function ReportCard({
         <div className="absolute top-3 left-3">
           <StatusBadge status={report.status} />
         </div>
-        <div className="absolute top-3 right-3 rounded-md bg-slate-900/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-white backdrop-blur-sm">
+        <div className="absolute top-3 right-3 rounded-md bg-slate-900/85 px-2.5 py-1 font-mono text-[11px] font-semibold text-white">
           {report.ticketCode}
         </div>
         {report.resolvedPhotoUrl && report.status === "SELESAI" && (
@@ -144,7 +148,7 @@ export function ReportCard({
               type="button"
               onClick={handleUpvote}
               disabled={loadingUpvote}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer disabled:opacity-60 ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
                 upvoted
                   ? "border-[#0F4C5C] bg-[#0F4C5C] text-white shadow-sm"
                   : "border-slate-200 bg-slate-50 text-slate-700 hover:border-[#0F4C5C]/50 hover:bg-[#0F4C5C]/5 hover:text-[#0F4C5C]"
@@ -177,4 +181,4 @@ export function ReportCard({
       </div>
     </article>
   );
-}
+});

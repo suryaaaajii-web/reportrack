@@ -71,7 +71,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-lg transition-all duration-200 ${styleMap[toast.type]}`}
+            className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-lg transition-opacity duration-150 ${styleMap[toast.type]}`}
           >
             {iconMap[toast.type]}
             <div className="flex-1 min-w-0">

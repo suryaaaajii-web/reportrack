@@ -60,6 +60,8 @@ export function ReportDetailClient({
     try {
       const res = await fetch(`/api/reports/${initialReport.id}/upvote`, {
         method: "POST",
+        credentials: "include",
+        cache: "no-store",
       });
       const data = await res.json();
       if (!res.ok) {
@@ -92,6 +94,7 @@ export function ReportDetailClient({
       const res = await fetch(`/api/reports/${initialReport.id}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ content: commentText.trim() }),
       });
       const data = await res.json();
@@ -146,6 +149,7 @@ export function ReportDetailClient({
                 src={initialReport.photoUrl}
                 alt={initialReport.title}
                 className="h-full w-full object-cover"
+                decoding="async"
               />
               <div className="absolute top-4 left-4">
                 <StatusBadge status={initialReport.status} size="md" />
@@ -209,7 +213,7 @@ export function ReportDetailClient({
                   type="button"
                   onClick={handleUpvote}
                   disabled={loadingUpvote}
-                  className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-all cursor-pointer disabled:opacity-60 ${
+                  className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-colors cursor-pointer disabled:opacity-60 ${
                     upvoted
                       ? "border-[#0F4C5C] bg-[#0F4C5C] text-white shadow-sm"
                       : "border-slate-300 bg-white text-slate-800 hover:border-[#0F4C5C] hover:text-[#0F4C5C]"
@@ -242,6 +246,8 @@ export function ReportDetailClient({
                   src={initialReport.resolvedPhotoUrl}
                   alt={`Hasil perbaikan ${initialReport.title}`}
                   className="h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
             </div>

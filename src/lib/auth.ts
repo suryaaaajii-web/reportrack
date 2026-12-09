@@ -5,11 +5,14 @@ import { prisma } from "./prisma";
 
 export const SESSION_COOKIE_NAME = "reportrack_session";
 const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const DEFAULT_DEV_SECRET = "reportrack-local-dev-secret-2026-civic-teal";
+
+const JWT_SECRET_KEY = new TextEncoder().encode(
+  process.env.AUTH_SECRET || process.env.JWT_SECRET || DEFAULT_DEV_SECRET
+);
 
 function getJwtSecret(): Uint8Array {
-  const secret =
-    process.env.AUTH_SECRET || "reportrack-local-dev-secret-2026-civic-teal";
-  return new TextEncoder().encode(secret);
+  return JWT_SECRET_KEY;
 }
 
 export interface SessionPayload {

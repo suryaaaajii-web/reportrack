@@ -26,10 +26,25 @@ export default async function LaporanSayaPage() {
   const myReports = await prisma.report.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
-    include: {
+    select: {
+      id: true,
+      ticketCode: true,
+      title: true,
+      category: true,
+      location: true,
+      urgency: true,
+      status: true,
+      photoUrl: true,
+      isAnonymous: true,
+      upvoteCount: true,
+      createdAt: true,
       statusLogs: {
         orderBy: { createdAt: "desc" },
         take: 1,
+        select: {
+          note: true,
+          updatedBy: true,
+        },
       },
       _count: {
         select: { comments: true },
@@ -93,7 +108,9 @@ export default async function LaporanSayaPage() {
                     <img
                       src={report.photoUrl}
                       alt={report.title}
-                      className="h-48 md:h-full w-full object-cover"
+                      className="aspect-[16/10] md:aspect-auto h-48 md:h-full w-full object-cover"
+                      loading="lazy"
+                      decoding="async"
                     />
                   </div>
 

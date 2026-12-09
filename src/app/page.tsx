@@ -10,18 +10,20 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { getSessionUser } from "@/lib/auth";
-import { getPublicStats, listReports } from "@/lib/report-queries";
+import { getPublicStats, listReportsPaginated } from "@/lib/report-queries";
 import { HomeFeedClient } from "@/components/HomeFeedClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const sessionUser = await getSessionUser();
-  const [stats, initialReports] = await Promise.all([
+  const [stats, initialFeed] = await Promise.all([
     getPublicStats(),
-    listReports({
+    listReportsPaginated({
       currentUserId: sessionUser?.id ?? null,
       sort: "latest",
+      limit: 12,
+      offset: 0,
     }),
   ]);
 
@@ -40,7 +42,7 @@ export default async function HomePage() {
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-slate-100 backdrop-blur-sm">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-slate-100">
                 <ShieldCheck className="h-4 w-4 text-[#FB923C]" />
                 Portal Transparansi Fasilitas Publik
               </div>
@@ -58,7 +60,7 @@ export default async function HomePage() {
               <div className="mt-7 flex flex-wrap items-center gap-3.5">
                 <Link
                   href="/lapor"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#EA580C] px-6 py-3.5 text-sm sm:text-base font-bold text-white shadow-lg shadow-orange-950/30 hover:bg-[#C2410C] transition-all"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#EA580C] px-6 py-3.5 text-sm sm:text-base font-bold text-white shadow-lg shadow-orange-950/30 hover:bg-[#C2410C] transition-colors"
                 >
                   <FilePlus2 className="h-5 w-5" />
                   Buat Laporan Sekarang
@@ -74,7 +76,7 @@ export default async function HomePage() {
 
             {/* Quick Ticket Tracker Box */}
             <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-white/15 bg-white p-6 text-slate-900 shadow-2xl">
+              <div className="rounded-2xl border border-white/15 bg-white p-6 text-slate-900 shadow-lg">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F4C5C]/10 text-[#0F4C5C]">
                     <Search className="h-5 w-5" />
@@ -201,7 +203,7 @@ export default async function HomePage() {
             </p>
             <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
               <div
-                className="h-full rounded-full bg-emerald-500 transition-all"
+                className="h-full rounded-full bg-emerald-500 transition-[width] duration-300"
                 style={{ width: `${stats.completionRate}%` }}
               />
             </div>
@@ -210,7 +212,10 @@ export default async function HomePage() {
       </section>
 
       {/* Public Report Feed */}
-      <HomeFeedClient initialReports={initialReports} />
+      <HomeFeedClient
+        initialReports={initialFeed.reports}
+        initialHasMore={initialFeed.hasMore}
+      />
     </div>
   );
 }

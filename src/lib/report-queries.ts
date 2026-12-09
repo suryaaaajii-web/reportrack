@@ -107,7 +107,7 @@ export async function getCategoryBreakdown(): Promise<CategoryBreakdownDTO[]> {
   });
 }
 
-export async function listReports(params: {
+export interface ListReportsParams {
   category?: Category | "ALL";
   status?: ReportStatus | "ALL";
   search?: string;
@@ -115,7 +115,17 @@ export async function listReports(params: {
   userIdFilter?: string;
   currentUserId?: string | null;
   limit?: number;
-}): Promise<ReportSummaryDTO[]> {
+  offset?: number;
+}
+
+export interface PaginatedReportsDTO {
+  reports: ReportSummaryDTO[];
+  hasMore: boolean;
+}
+
+export async function listReportsPaginated(
+  params: ListReportsParams
+): Promise<PaginatedReportsDTO> {
   const where: Prisma.ReportWhereInput = {};
 
   if (params.category && params.category !== "ALL") {
@@ -145,13 +155,31 @@ export async function listReports(params: {
       ? [{ upvoteCount: "desc" }, { createdAt: "desc" }]
       : [{ createdAt: "desc" }];
 
+  const take = Math.min(Math.max(params.limit ?? 12, 1), 100);
+  const skip = Math.max(params.offset ?? 0, 0);
+
   const reports = await prisma.report.findMany({
     where,
     orderBy,
-    take: params.limit ?? 50,
-    include: {
+    skip,
+    take: take + 1,
+    select: {
+      id: true,
+      ticketCode: true,
+      title: true,
+      description: true,
+      category: true,
+      location: true,
+      urgency: true,
+      status: true,
+      photoUrl: true,
+      resolvedPhotoUrl: true,
+      isAnonymous: true,
+      upvoteCount: true,
+      createdAt: true,
+      updatedAt: true,
       user: { select: { name: true } },
-      _count: { select: { comments: true } },
+      _count: { select: { comments: true, upvotes: true } },
       upvotes: params.currentUserId
         ? {
             where: { userId: params.currentUserId },
@@ -161,25 +189,38 @@ export async function listReports(params: {
     },
   });
 
-  return reports.map((r) => ({
-    id: r.id,
-    ticketCode: r.ticketCode,
-    title: r.title,
-    description: r.description,
-    category: r.category,
-    location: r.location,
-    urgency: r.urgency,
-    status: r.status,
-    photoUrl: r.photoUrl,
-    resolvedPhotoUrl: r.resolvedPhotoUrl,
-    isAnonymous: r.isAnonymous,
-    upvoteCount: r.upvoteCount,
-    hasUpvoted: Array.isArray(r.upvotes) ? r.upvotes.length > 0 : false,
-    reporterName: r.isAnonymous ? "Pelapor Anonim" : r.user.name,
-    commentCount: r._count.comments,
-    createdAt: r.createdAt.toISOString(),
-    updatedAt: r.updatedAt.toISOString(),
-  }));
+  const hasMore = reports.length > take;
+  const sliced = hasMore ? reports.slice(0, take) : reports;
+
+  return {
+    reports: sliced.map((r) => ({
+      id: r.id,
+      ticketCode: r.ticketCode,
+      title: r.title,
+      description: r.description,
+      category: r.category,
+      location: r.location,
+      urgency: r.urgency,
+      status: r.status,
+      photoUrl: r.photoUrl,
+      resolvedPhotoUrl: r.resolvedPhotoUrl,
+      isAnonymous: r.isAnonymous,
+      upvoteCount: r.upvoteCount ?? r._count.upvotes,
+      hasUpvoted: Array.isArray(r.upvotes) ? r.upvotes.length > 0 : false,
+      reporterName: r.isAnonymous ? "Pelapor Anonim" : r.user.name,
+      commentCount: r._count.comments,
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+    })),
+    hasMore,
+  };
+}
+
+export async function listReports(
+  params: ListReportsParams
+): Promise<ReportSummaryDTO[]> {
+  const { reports } = await listReportsPaginated(params);
+  return reports;
 }
 
 export async function getReportDetail(

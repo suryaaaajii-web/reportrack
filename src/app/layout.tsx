@@ -12,6 +12,8 @@ const jakartaSans = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "ReporTrack — Portal Pengaduan & Pelacakan Perbaikan Fasilitas Publik",
   description:

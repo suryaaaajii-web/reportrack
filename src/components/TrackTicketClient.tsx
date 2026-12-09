@@ -167,6 +167,8 @@ export function TrackTicketClient({
                   src={report.photoUrl}
                   alt={report.title}
                   className="aspect-[4/3] w-full rounded-xl object-cover border border-slate-200"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
 
@@ -257,7 +259,9 @@ export function TrackTicketClient({
                 <img
                   src={report.resolvedPhotoUrl}
                   alt="Hasil perbaikan fasilitas"
-                  className="max-h-72 w-full rounded-xl object-cover border border-emerald-200"
+                  className="aspect-[16/10] max-h-72 w-full rounded-xl object-cover border border-emerald-200"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
             )}
