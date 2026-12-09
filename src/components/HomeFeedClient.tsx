@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Category, ReportStatus } from "@prisma/client";
 import {
   ArrowUpDown,
@@ -14,7 +14,15 @@ import type { ReportSummaryDTO } from "@/lib/report-queries";
 import { CATEGORY_OPTIONS, STATUS_LABELS } from "@/lib/constants";
 import { ReportCard } from "./ReportCard";
 
-const FEED_PAGE_SIZE = 12;
+const FEED_PAGE_SIZE = 9;
+
+const STATUS_TABS: Array<{ value: ReportStatus | "ALL"; label: string }> = [
+  { value: "ALL", label: "Semua Status" },
+  { value: "MENUNGGU", label: STATUS_LABELS.MENUNGGU },
+  { value: "DIPROSES", label: STATUS_LABELS.DIPROSES },
+  { value: "SELESAI", label: STATUS_LABELS.SELESAI },
+  { value: "DITOLAK", label: STATUS_LABELS.DITOLAK },
+];
 
 export function HomeFeedClient({
   initialReports,
@@ -37,7 +45,7 @@ export function HomeFeedClient({
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
-    }, 280);
+    }, 300);
     return () => clearTimeout(timer);
   }, [search]);
 
@@ -135,19 +143,14 @@ export function HomeFeedClient({
     []
   );
 
-  const statusTabs: Array<{ value: ReportStatus | "ALL"; label: string }> = [
-    { value: "ALL", label: "Semua Status" },
-    { value: "MENUNGGU", label: STATUS_LABELS.MENUNGGU },
-    { value: "DIPROSES", label: STATUS_LABELS.DIPROSES },
-    { value: "SELESAI", label: STATUS_LABELS.SELESAI },
-    { value: "DITOLAK", label: STATUS_LABELS.DITOLAK },
-  ];
-
-  const hasActiveFilter =
-    category !== "ALL" ||
-    status !== "ALL" ||
-    search.trim() !== "" ||
-    sort !== "latest";
+  const hasActiveFilter = useMemo(
+    () =>
+      category !== "ALL" ||
+      status !== "ALL" ||
+      search.trim() !== "" ||
+      sort !== "latest",
+    [category, status, search, sort]
+  );
 
   return (
     <section id="feed-laporan" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -233,7 +236,7 @@ export function HomeFeedClient({
         {/* Status pills + Reset */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            {statusTabs.map((tab) => {
+            {STATUS_TABS.map((tab) => {
               const active = status === tab.value;
               return (
                 <button

@@ -10,7 +10,7 @@ import {
   MapPin,
   ThumbsUp,
 } from "lucide-react";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionPayload, getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatDateId } from "@/lib/constants";
 import { CategoryBadge, StatusBadge, UrgencyBadge } from "@/components/StatusBadge";
@@ -18,39 +18,48 @@ import { CategoryBadge, StatusBadge, UrgencyBadge } from "@/components/StatusBad
 export const dynamic = "force-dynamic";
 
 export default async function LaporanSayaPage() {
-  const user = await getSessionUser();
+  const payload = await getSessionPayload();
+  if (!payload) {
+    redirect("/masuk?redirect=/laporan-saya");
+  }
+
+  const [user, myReports] = await Promise.all([
+    getSessionUser(),
+    prisma.report.findMany({
+      where: { userId: payload.userId },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        ticketCode: true,
+        title: true,
+        category: true,
+        location: true,
+        urgency: true,
+        status: true,
+        photoUrl: true,
+        isAnonymous: true,
+        upvoteCount: true,
+        createdAt: true,
+        statusLogs: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: {
+            note: true,
+            updatedBy: true,
+          },
+        },
+        _count: {
+          select: { comments: true },
+        },
+      },
+    }),
+  ]);
+
   if (!user) {
     redirect("/masuk?redirect=/laporan-saya");
   }
 
-  const myReports = await prisma.report.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      ticketCode: true,
-      title: true,
-      category: true,
-      location: true,
-      urgency: true,
-      status: true,
-      photoUrl: true,
-      isAnonymous: true,
-      upvoteCount: true,
-      createdAt: true,
-      statusLogs: {
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        select: {
-          note: true,
-          updatedBy: true,
-        },
-      },
-      _count: {
-        select: { comments: true },
-      },
-    },
-  });
+  const isAdmin = user.role === "ADMIN";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
@@ -69,13 +78,15 @@ export default async function LaporanSayaPage() {
           </p>
         </div>
 
-        <Link
-          href="/lapor"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#C2410C] transition-colors"
-        >
-          <FilePlus2 className="h-4 w-4" />
-          Buat Laporan Baru
-        </Link>
+        {!isAdmin && (
+          <Link
+            href="/lapor"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#C2410C] transition-colors"
+          >
+            <FilePlus2 className="h-4 w-4" />
+            Buat Laporan Baru
+          </Link>
+        )}
       </div>
 
       {myReports.length === 0 ? (
@@ -86,13 +97,22 @@ export default async function LaporanSayaPage() {
           <p className="mt-1 text-sm text-slate-500">
             Temukan fasilitas umum yang rusak? Laporkan sekarang agar segera ditangani.
           </p>
-          <Link
-            href="/lapor"
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#EA580C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#C2410C]"
-          >
-            <FilePlus2 className="h-4 w-4" />
-            Buat Laporan Pertama
-          </Link>
+          {isAdmin ? (
+            <Link
+              href="/admin"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#0F4C5C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0A3642]"
+            >
+              Buka Dashboard Admin
+            </Link>
+          ) : (
+            <Link
+              href="/lapor"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#EA580C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#C2410C]"
+            >
+              <FilePlus2 className="h-4 w-4" />
+              Buat Laporan Pertama
+            </Link>
+          )}
         </div>
       ) : (
         <div className="space-y-4">

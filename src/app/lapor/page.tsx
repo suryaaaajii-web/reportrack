@@ -11,6 +11,9 @@ export default async function CreateReportPage() {
   if (!user) {
     redirect("/masuk?redirect=/lapor");
   }
+  if (user.role === "ADMIN") {
+    redirect("/admin");
+  }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">

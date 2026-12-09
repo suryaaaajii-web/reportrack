@@ -34,7 +34,20 @@ import { CategoryBadge, StatusBadge, UrgencyBadge } from "./StatusBadge";
 import { useAuth, type ClientUser } from "./AuthProvider";
 import { useToast } from "./ToastProvider";
 
-const ADMIN_PAGE_SIZE = 12;
+const ADMIN_PAGE_SIZE = 9;
+const STATUS_FILTER_OPTIONS = [
+  "ALL",
+  "MENUNGGU",
+  "DIPROSES",
+  "SELESAI",
+  "DITOLAK",
+] as const;
+const STATUS_MODAL_OPTIONS = [
+  "MENUNGGU",
+  "DIPROSES",
+  "SELESAI",
+  "DITOLAK",
+] as const;
 
 const AdminReportRow = React.memo(function AdminReportRow({
   report,
@@ -63,15 +76,17 @@ const AdminReportRow = React.memo(function AdminReportRow({
 
       <td className="px-5 py-4 align-top max-w-xs">
         <div className="flex items-start gap-3">
-          <img
-            src={report.photoUrl}
-            alt={report.title}
-            width={64}
-            height={48}
-            loading="lazy"
-            decoding="async"
-            className="h-12 w-16 aspect-[4/3] rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100"
-          />
+          <div className="w-20 shrink-0 aspect-video overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+            <img
+              src={report.photoUrl}
+              alt={report.title}
+              width={80}
+              height={45}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          </div>
           <div className="min-w-0">
             <p className="font-bold text-slate-900 line-clamp-2">
               {report.title}
@@ -172,6 +187,11 @@ export function AdminDashboardClient({
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const isFirstRender = useRef(true);
+  const reportsCountRef = useRef(initialReports.length);
+
+  useEffect(() => {
+    reportsCountRef.current = reports.length;
+  }, [reports.length]);
 
   // Follow-up modal state
   const [selectedReport, setSelectedReport] = useState<ReportSummaryDTO | null>(
@@ -187,7 +207,7 @@ export function AdminDashboardClient({
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
-    }, 280);
+    }, 300);
     return () => clearTimeout(timer);
   }, [search]);
 
@@ -287,14 +307,14 @@ export function AdminDashboardClient({
   }, [statusFilter, debouncedSearch, fetchAdminList]);
 
   const reloadAdminData = useCallback(async () => {
-    const targetLimit = Math.max(ADMIN_PAGE_SIZE, reports.length);
+    const targetLimit = Math.max(ADMIN_PAGE_SIZE, reportsCountRef.current);
     await fetchAdminList({
       status: statusFilter,
       searchQuery: debouncedSearch,
       limit: targetLimit,
       offset: 0,
     });
-  }, [debouncedSearch, fetchAdminList, reports.length, statusFilter]);
+  }, [debouncedSearch, fetchAdminList, statusFilter]);
 
   const handleLoadMore = useCallback(() => {
     if (loadingMore || !hasMore) return;
@@ -559,7 +579,7 @@ export function AdminDashboardClient({
                 </div>
                 <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#0F4C5C] to-[#1D788E] transition-[width] duration-300"
+                    className="h-full rounded-full bg-[#0F4C5C] transition-[width] duration-300"
                     style={{ width: `${item.count > 0 ? Math.max(8, widthPct) : 0}%` }}
                   />
                 </div>
@@ -573,8 +593,7 @@ export function AdminDashboardClient({
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-slate-200 p-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-1.5">
-            {(["ALL", "MENUNGGU", "DIPROSES", "SELESAI", "DITOLAK"] as const).map(
-              (st) => (
+            {STATUS_FILTER_OPTIONS.map((st) => (
                 <button
                   key={st}
                   type="button"
@@ -667,7 +686,7 @@ export function AdminDashboardClient({
       {/* Follow-Up Modal */}
       {selectedReport && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-md">
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
               <div>
                 <span className="font-mono text-xs font-extrabold text-[#0F4C5C]">
@@ -690,15 +709,17 @@ export function AdminDashboardClient({
             <form onSubmit={handleSaveFollowUp} className="p-6 space-y-5">
               {/* Report Preview */}
               <div className="flex items-start gap-3.5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5">
-                <img
-                  src={selectedReport.photoUrl}
-                  alt={selectedReport.title}
-                  width={80}
-                  height={64}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-16 w-20 aspect-[5/4] rounded-lg object-cover shrink-0 border border-slate-200 bg-slate-100"
-                />
+                <div className="w-24 shrink-0 aspect-video overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+                  <img
+                    src={selectedReport.photoUrl}
+                    alt={selectedReport.title}
+                    width={96}
+                    height={54}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-slate-900">
                     {selectedReport.title}
@@ -718,8 +739,7 @@ export function AdminDashboardClient({
                   Perbarui Status Laporan
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(["MENUNGGU", "DIPROSES", "SELESAI", "DITOLAK"] as const).map(
-                    (st) => {
+                  {STATUS_MODAL_OPTIONS.map((st) => {
                       const active = nextStatus === st;
                       return (
                         <button
@@ -769,13 +789,15 @@ export function AdminDashboardClient({
                 </label>
                 {resolvedPhotoUrl ? (
                   <div className="overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50/40">
-                    <img
-                      src={resolvedPhotoUrl}
-                      alt="Bukti perbaikan"
-                      loading="lazy"
-                      decoding="async"
-                      className="aspect-video max-h-52 w-full object-cover"
-                    />
+                    <div className="aspect-video max-h-52 w-full overflow-hidden bg-slate-100">
+                      <img
+                        src={resolvedPhotoUrl}
+                        alt="Bukti perbaikan"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
                     <div className="flex items-center justify-between px-3 py-2 bg-white border-t border-slate-200">
                       <span className="text-xs font-semibold text-emerald-700">
                         Foto hasil perbaikan siap disimpan

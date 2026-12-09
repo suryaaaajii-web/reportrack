@@ -144,7 +144,7 @@ export function ReportDetailClient({
         <div className="lg:col-span-7 space-y-6">
           {/* Header & Evidence Photo */}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="relative aspect-[16/10] w-full bg-slate-100">
+            <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
               <img
                 src={initialReport.photoUrl}
                 alt={initialReport.title}
@@ -241,7 +241,7 @@ export function ReportDetailClient({
                 </div>
                 <StatusBadge status={initialReport.status} />
               </div>
-              <div className="aspect-[16/10] w-full bg-slate-100">
+              <div className="aspect-video w-full overflow-hidden bg-slate-100">
                 <img
                   src={initialReport.resolvedPhotoUrl}
                   alt={`Hasil perbaikan ${initialReport.title}`}

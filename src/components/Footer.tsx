@@ -1,15 +1,21 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { Logo } from "./Logo";
+import { useAuth } from "./AuthProvider";
 
 export function Footer() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
+
   return (
     <footer className="border-t border-slate-200 bg-[#0F4C5C] text-slate-100">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
           <div>
             <Logo variant="light" size="md" />
-            <p className="mt-3 text-sm text-slate-200/90 leading-relaxed max-w-sm">
+            <p className="mt-3 text-sm text-slate-200 leading-relaxed max-w-sm">
               Portal pengaduan masyarakat dan pelacakan perbaikan fasilitas
               publik secara transparan, akuntabel, dan real-time.
             </p>
@@ -28,14 +34,25 @@ export function Footer() {
                   Beranda & Feed Laporan
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/lapor"
-                  className="text-slate-100 hover:text-white hover:underline"
-                >
-                  Buat Laporan Baru
-                </Link>
-              </li>
+              {isAdmin ? (
+                <li>
+                  <Link
+                    href="/admin"
+                    className="text-slate-100 hover:text-white hover:underline"
+                  >
+                    Dashboard Admin
+                  </Link>
+                </li>
+              ) : (
+                <li>
+                  <Link
+                    href="/lapor"
+                    className="text-slate-100 hover:text-white hover:underline"
+                  >
+                    Buat Laporan Baru
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link
                   href="/lacak"
@@ -44,14 +61,16 @@ export function Footer() {
                   Lacak Kode Tiket
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/laporan-saya"
-                  className="text-slate-100 hover:text-white hover:underline"
-                >
-                  Laporan Saya
-                </Link>
-              </li>
+              {!isAdmin && (
+                <li>
+                  <Link
+                    href="/laporan-saya"
+                    className="text-slate-100 hover:text-white hover:underline"
+                  >
+                    Laporan Saya
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 

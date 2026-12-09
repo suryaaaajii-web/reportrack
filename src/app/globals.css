@@ -25,3 +25,8 @@ body {
   color: #0f172a;
   font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
 }
+
+.report-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 380px;
+}

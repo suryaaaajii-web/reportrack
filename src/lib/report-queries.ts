@@ -58,15 +58,25 @@ export interface CategoryBreakdownDTO {
 }
 
 export async function getPublicStats(): Promise<PublicStatsDTO> {
-  const [totalReports, waitingCount, inProgressCount, resolvedCount, rejectedCount] =
-    await Promise.all([
-      prisma.report.count(),
-      prisma.report.count({ where: { status: "MENUNGGU" } }),
-      prisma.report.count({ where: { status: "DIPROSES" } }),
-      prisma.report.count({ where: { status: "SELESAI" } }),
-      prisma.report.count({ where: { status: "DITOLAK" } }),
-    ]);
+  const grouped = await prisma.report.groupBy({
+    by: ["status"],
+    _count: { id: true },
+  });
 
+  let waitingCount = 0;
+  let inProgressCount = 0;
+  let resolvedCount = 0;
+  let rejectedCount = 0;
+
+  for (const row of grouped) {
+    if (row.status === "MENUNGGU") waitingCount = row._count.id;
+    else if (row.status === "DIPROSES") inProgressCount = row._count.id;
+    else if (row.status === "SELESAI") resolvedCount = row._count.id;
+    else if (row.status === "DITOLAK") rejectedCount = row._count.id;
+  }
+
+  const totalReports =
+    waitingCount + inProgressCount + resolvedCount + rejectedCount;
   const completionRate =
     totalReports > 0 ? Math.round((resolvedCount / totalReports) * 100) : 0;
 
@@ -116,6 +126,7 @@ export interface ListReportsParams {
   currentUserId?: string | null;
   limit?: number;
   offset?: number;
+  includeResolvedPhoto?: boolean;
 }
 
 export interface PaginatedReportsDTO {
@@ -155,8 +166,9 @@ export async function listReportsPaginated(
       ? [{ upvoteCount: "desc" }, { createdAt: "desc" }]
       : [{ createdAt: "desc" }];
 
-  const take = Math.min(Math.max(params.limit ?? 12, 1), 100);
+  const take = Math.min(Math.max(params.limit ?? 9, 1), 100);
   const skip = Math.max(params.offset ?? 0, 0);
+  const includeResolvedPhoto = Boolean(params.includeResolvedPhoto);
 
   const reports = await prisma.report.findMany({
     where,
@@ -173,7 +185,7 @@ export async function listReportsPaginated(
       urgency: true,
       status: true,
       photoUrl: true,
-      resolvedPhotoUrl: true,
+      ...(includeResolvedPhoto ? { resolvedPhotoUrl: true } : {}),
       isAnonymous: true,
       upvoteCount: true,
       createdAt: true,
@@ -203,7 +215,10 @@ export async function listReportsPaginated(
       urgency: r.urgency,
       status: r.status,
       photoUrl: r.photoUrl,
-      resolvedPhotoUrl: r.resolvedPhotoUrl,
+      resolvedPhotoUrl:
+        "resolvedPhotoUrl" in r && typeof r.resolvedPhotoUrl === "string"
+          ? r.resolvedPhotoUrl
+          : null,
       isAnonymous: r.isAnonymous,
       upvoteCount: r.upvoteCount ?? r._count.upvotes,
       hasUpvoted: Array.isArray(r.upvotes) ? r.upvotes.length > 0 : false,

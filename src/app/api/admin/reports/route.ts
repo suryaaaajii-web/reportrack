@@ -17,9 +17,9 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const rawStatus = searchParams.get("status") ?? "ALL";
     const search = searchParams.get("search") ?? "";
-    const rawLimit = parseInt(searchParams.get("limit") ?? "12", 10);
+    const rawLimit = parseInt(searchParams.get("limit") ?? "9", 10);
     const rawOffset = parseInt(searchParams.get("offset") ?? "0", 10);
-    const limit = Number.isNaN(rawLimit) ? 12 : Math.min(Math.max(rawLimit, 1), 100);
+    const limit = Number.isNaN(rawLimit) ? 9 : Math.min(Math.max(rawLimit, 1), 100);
     const offset = Number.isNaN(rawOffset) ? 0 : Math.max(rawOffset, 0);
 
     const status =
@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
         currentUserId: admin.id,
         limit,
         offset,
+        includeResolvedPhoto: true,
       }),
       getPublicStats(),
       getCategoryBreakdown(),

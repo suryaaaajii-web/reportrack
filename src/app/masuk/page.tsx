@@ -42,7 +42,11 @@ function LoginForm() {
         redirectPath.startsWith("/") && !redirectPath.startsWith("//")
           ? redirectPath
           : "/";
-      router.push(safeRedirect);
+      const finalRedirect =
+        data.user?.role === "ADMIN" && safeRedirect === "/lapor"
+          ? "/admin"
+          : safeRedirect;
+      router.push(finalRedirect);
       router.refresh();
     } catch {
       showToast("Terjadi kesalahan jaringan saat masuk.", "error");

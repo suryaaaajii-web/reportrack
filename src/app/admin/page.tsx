@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionPayload, getSessionUser } from "@/lib/auth";
 import {
   getCategoryBreakdown,
   getPublicStats,
@@ -13,7 +13,26 @@ import { AdminDashboardClient } from "@/components/AdminDashboardClient";
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const user = await getSessionUser();
+  const payload = await getSessionPayload();
+  if (!payload) {
+    redirect("/masuk?redirect=/admin");
+  }
+
+  const isLikelyAdmin = payload.role === "ADMIN";
+  const [user, feedResult, statsResult, breakdownResult] = await Promise.all([
+    getSessionUser(),
+    isLikelyAdmin
+      ? listReportsPaginated({
+          currentUserId: payload.userId,
+          limit: 9,
+          offset: 0,
+          includeResolvedPhoto: true,
+        })
+      : Promise.resolve(null),
+    isLikelyAdmin ? getPublicStats() : Promise.resolve(null),
+    isLikelyAdmin ? getCategoryBreakdown() : Promise.resolve(null),
+  ]);
+
   if (!user) {
     redirect("/masuk?redirect=/admin");
   }
@@ -43,11 +62,19 @@ export default async function AdminPage() {
     );
   }
 
-  const [{ reports, hasMore }, stats, breakdown] = await Promise.all([
-    listReportsPaginated({ currentUserId: user.id, limit: 12, offset: 0 }),
-    getPublicStats(),
-    getCategoryBreakdown(),
-  ]);
+  const [{ reports, hasMore }, stats, breakdown] =
+    feedResult && statsResult && breakdownResult
+      ? [feedResult, statsResult, breakdownResult]
+      : await Promise.all([
+          listReportsPaginated({
+            currentUserId: user.id,
+            limit: 9,
+            offset: 0,
+            includeResolvedPhoto: true,
+          }),
+          getPublicStats(),
+          getCategoryBreakdown(),
+        ]);
 
   return (
     <AdminDashboardClient

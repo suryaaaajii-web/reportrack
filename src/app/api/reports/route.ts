@@ -44,9 +44,9 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search") ?? "";
     const sort = searchParams.get("sort") === "most_upvoted" ? "most_upvoted" : "latest";
     const mine = searchParams.get("mine") === "1";
-    const rawLimit = parseInt(searchParams.get("limit") ?? "12", 10);
+    const rawLimit = parseInt(searchParams.get("limit") ?? "9", 10);
     const rawOffset = parseInt(searchParams.get("offset") ?? "0", 10);
-    const limit = Number.isNaN(rawLimit) ? 12 : Math.min(Math.max(rawLimit, 1), 50);
+    const limit = Number.isNaN(rawLimit) ? 9 : Math.min(Math.max(rawLimit, 1), 50);
     const offset = Number.isNaN(rawOffset) ? 0 : Math.max(rawOffset, 0);
 
     if (mine && !sessionUser) {
@@ -72,6 +72,7 @@ export async function GET(request: NextRequest) {
         currentUserId: sessionUser?.id ?? null,
         limit,
         offset,
+        includeResolvedPhoto: false,
       }),
       getPublicStats(),
     ]);
@@ -92,6 +93,12 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth();
+    if (user.role === "ADMIN") {
+      return NextResponse.json(
+        { error: "Akun admin tidak dapat membuat laporan warga." },
+        { status: 403 }
+      );
+    }
     const body = await request.json();
 
     const title = String(body.title ?? "").trim();

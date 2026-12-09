@@ -78,30 +78,29 @@ export const ReportCard = React.memo(function ReportCard({
   };
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow duration-150 hover:border-[#0F4C5C]/40 hover:shadow-md">
+    <article className="report-card-cv group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-colors duration-150 hover:border-[#0F4C5C]/50">
       {/* Photo header */}
       <Link
         href={`/laporan/${report.id}`}
-        className="relative block aspect-[16/10] w-full overflow-hidden bg-slate-100"
+        className="relative block aspect-video w-full overflow-hidden bg-slate-100"
       >
         <img
           src={report.photoUrl}
           alt={report.title}
           width={640}
-          height={400}
-          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+          height={360}
+          className="h-full w-full object-cover"
           loading="lazy"
           decoding="async"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-transparent" />
         <div className="absolute top-3 left-3">
           <StatusBadge status={report.status} />
         </div>
-        <div className="absolute top-3 right-3 rounded-md bg-slate-900/85 px-2.5 py-1 font-mono text-[11px] font-semibold text-white">
+        <div className="absolute top-3 right-3 rounded-md bg-slate-900/90 px-2.5 py-1 font-mono text-[11px] font-semibold text-white">
           {report.ticketCode}
         </div>
         {report.resolvedPhotoUrl && report.status === "SELESAI" && (
-          <div className="absolute bottom-2.5 left-3 rounded-md bg-emerald-600/95 px-2 py-0.5 text-[11px] font-semibold text-white shadow">
+          <div className="absolute bottom-2.5 left-3 rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">
             Foto Perbaikan Tersedia
           </div>
         )}

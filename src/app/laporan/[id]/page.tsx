@@ -1,6 +1,6 @@
 import React from "react";
 import { notFound } from "next/navigation";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionPayload, getSessionUser } from "@/lib/auth";
 import { getReportDetail } from "@/lib/report-queries";
 import { ReportDetailClient } from "@/components/ReportDetailClient";
 
@@ -11,9 +11,12 @@ export default async function ReportDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const sessionUser = await getSessionUser();
-  const report = await getReportDetail(id, sessionUser?.id ?? null);
+  const [{ id }, payload] = await Promise.all([params, getSessionPayload()]);
+  const [sessionUser, report] = await Promise.all([
+    getSessionUser(),
+    getReportDetail(id, payload?.userId ?? null),
+  ]);
+  void sessionUser;
 
   if (!report) {
     notFound();
